@@ -11,7 +11,7 @@ package openplatform
 // X-SDK-* headers in its API logs, so keep these in sync with tags/releases.
 const (
 	// SDKName is the Go module path reported to the gateway.
-	SDKName = "github.com/cregis-kit/openplatform-go"
+	SDKName = "github.com/cregis-cdk/openplatform-go"
 
 	// Version is the SDK version reported to the gateway.
 	Version = "0.1.0"

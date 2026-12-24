@@ -1,3 +1,3 @@
-module github.com/cregis-kit/openplatform-go
+module github.com/cregis-cdk/openplatform-go
 
 go 1.21

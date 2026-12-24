@@ -13,10 +13,10 @@ Cregis Custody OpenPlatform 的官方 Go SDK。与 Node SDK、Java SDK 保持同
 ## 安装
 
 ```bash
-go get github.com/cregis-kit/openplatform-go
+go get github.com/cregis-cdk/openplatform-go
 ```
 
-模块路径：`github.com/cregis-kit/openplatform-go`，包名：`openplatform`。
+模块路径：`github.com/cregis-cdk/openplatform-go`，包名：`openplatform`。
 
 ## 快速开始
 
@@ -29,7 +29,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/cregis-kit/openplatform-go"
+	"github.com/cregis-cdk/openplatform-go"
 )
 
 func main() {
@@ -136,8 +136,8 @@ SDK 识别请求头（与 Node `http.ts` 一致）：
 
 | Header | 值 |
 | --- | --- |
-| `User-Agent` | `github.com/cregis-kit/openplatform-go/0.1.0 (go)` |
-| `X-SDK-Name` | `github.com/cregis-kit/openplatform-go` |
+| `User-Agent` | `github.com/cregis-cdk/openplatform-go/0.1.0 (go)` |
+| `X-SDK-Name` | `github.com/cregis-cdk/openplatform-go` |
 | `X-SDK-Version` | `0.1.0` |
 | `X-SDK-Language` | `go` |
 | `Content-Type` | `application/json` |
