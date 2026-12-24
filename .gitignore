@@ -1,0 +1,24 @@
+# Binaries and build outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/dist/
+coverage.out
+coverage.html
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Vendor (this SDK has no external dependencies)
+/vendor/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
