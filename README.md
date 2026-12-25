@@ -129,7 +129,7 @@ func main() {
 	}
 	fmt.Println("open in browser:", auth.AuthorizeURL)
 
-	// 2. 用户在授权页确认后，前端把授权记录 ID（authorizeId）回传后端
+	// 2. 用户在授权页确认后，前端把授权记录 ID（authorizationId）回传后端
 	//    后续业务接口统一使用该 ID 作为 authorizationId（Resource 签名）
 	authorizationID := "your-authorization-id"
 
@@ -311,7 +311,7 @@ SDK 自动附带以下请求头：
 - `GetAuthorizationURLRequest`：`State`（防 CSRF 状态值）、`Callback`（授权完成后的回调通知地址）、`Token`（业务身份映射，回调时原样带回）、`Permissions`（当前实现下建议省略：网关写入 URL、授权页按逗号拆分，非空数组可能导致授权页初始化失败）。
 - `RedirectURI` 已废弃且永不发送（`json:"-"`），回调地址请使用 `Callback`。
 - 返回 `AuthorizeURL` / `ExpiresIn`（秒）交给前端打开。`oauth/verify` 属于 Custody 内部接口，SDK 不提供。
-- 授权完成后前端拿到 `authorizeId`，后续业务接口将其作为 `authorizationID` 传入。
+- 授权完成后前端拿到 `authorizationId`，后续业务接口将其作为 `authorizationId` 传入。
 
 ### 商户 / 用户 / Board
 
@@ -460,7 +460,7 @@ func callbackHandler(client *openplatform.Client) http.HandlerFunc {
 			case openplatform.CallbackEventTransactionCompleted:
 				fmt.Println("completed:", payload["orderId"])
 			case openplatform.CallbackEventAuthorizationCreated:
-				fmt.Println("authorized:", payload["authorizeId"])
+				fmt.Println("authorized:", payload["authorizationId"])
 			}
 			return nil
 		})
