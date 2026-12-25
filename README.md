@@ -580,8 +580,9 @@ custody 业务码（`4xxxx`、`300004`、`120042`）映射为：
 | 环境 | BaseURL |
 | --- | --- |
 | 本地 | `http://127.0.0.1:1000` |
-| SIT | `https://custody-sit.cregis.ae/openplatform` |
-| 生产 | `https://custody.cregis.ae/openplatform` |
+| SIT 沙箱 | `https://custody-sit.cregis.ae/openplatform` |
+| Keyfort 沙箱 | `https://custody.cregis.ae/openplatform` |
+| Keyfort 生产 | `https://keyfort.cregis.com/openplatform` |
 
 SDK 会自动拼接 `/api/thirdparty/...` 路径；`BaseURL` 末尾的 `/` 会被自动去除。跨环境混用 `authorizationId` / `AppSecret` 会得到 `40102`、`40301` 或 `400103`。
 
