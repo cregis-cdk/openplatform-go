@@ -48,7 +48,7 @@ Cregis Custody OpenPlatform 的官方 Go SDK，包名 `openplatform`，当前版
 - 通过**三方平台接口**（`merchant/register`）创建的企业都是 **SHARED 共享 TEE 类型**，分两种共享模式：
   - **公共安全域**：没有独立的 DEDICATED 企业提供 TEE 环境时，企业共享平台公共 TEE 安全环境。
   - **私有安全域**：业务服务商（开发者）在 Custody 注册了 DEDICATED 企业时，其为商户代建的企业共享该独立 TEE（私有安全域）。
-- 模式 3 的 `belongToResourceKey` 由网关按授权记录 / 应用绑定自动注入，调用方**不能自行指定 `envMode` / `hostEcode`**（网关会剥离这两个字段）。
+- 模式 3 代建企业的环境归属由宿主企业授权自动确定，无需自行传入环境参数。
 - 本 SDK 对应方法：授权 `GetAuthorizationURL(...)`；模式 3 代建企业 `RegisterMerchantWithAuthorization(ctx, authorizationID, request)`。
 
 ---
@@ -347,8 +347,8 @@ SDK 自动附带以下请求头：
 | `InitBoard(ctx, authorizationID, InitBoardRequest)` | `/api/thirdparty/board/init` | Resource | `MerchantBoard` |
 | `UpdateBoard(ctx, authorizationID, UpdateBoardRequest)` | `/api/thirdparty/board/update` | Resource | `WCCIPCmdAuditTask` |
 
-> **`RegisterMerchantWithAuthorization` 说明**：`authorizationID` 非空时使用 Resource 签名，并在 `basic.authorizationId` 中携带（网关校验授权记录并据此注入 `belongToResourceKey`）；为空时回退 Basic 签名，与 Node SDK 行为一致。
-> 典型场景：把客户企业金库托管到该企业已开通的 DEDICATED 企业 TEE 环境时，只需传入该企业对应的 `authorizationId`。`MerchantRegisterRequest` 中没有 `envMode` / `hostEcode` 字段，也无需自行指定（网关会剥离这类字段）。
+> **`RegisterMerchantWithAuthorization` 说明**：`authorizationID` 非空时使用 Resource 签名，并在 `basic.authorizationId` 中携带（网关校验授权记录并确定归属）；为空时回退 Basic 签名，与 Node SDK 行为一致。
+> 典型场景：把客户企业金库托管到该企业已开通的 DEDICATED 企业 TEE 环境时，只需传入该企业对应的 `authorizationId`。
 >
 > `UpdateBoard` 因走审批流，返回的是审批任务 `WCCIPCmdAuditTask`，不是更新后的 Board。
 

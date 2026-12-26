@@ -48,7 +48,7 @@ The OpenPlatform supports three access modes. **The vault runtime environment (T
 - Enterprises created **through third-party platform APIs** (`merchant/register`) are all of the **SHARED shared TEE type**, with two sharing modes:
   - **Public security domain**: when no independent DEDICATED enterprise provides a TEE environment, the enterprise shares the platform's public TEE security environment.
   - **Private security domain**: when the business service provider (developer) has registered a DEDICATED enterprise in Custody, the enterprises it provisions for merchants share that independent TEE (private security domain).
-- In mode 3, `belongToResourceKey` is automatically injected by the gateway based on the authorization record / app binding; callers **must not specify `envMode` / `hostEcode` themselves** (the gateway strips these two fields).
+- In mode 3, the environment of hosted enterprises is determined automatically by the host enterprise authorization — no environment parameters are needed.
 - Corresponding SDK methods: authorization `GetAuthorizationURL(...)`; mode 3 enterprise provisioning `RegisterMerchantWithAuthorization(ctx, authorizationID, request)`.
 
 ---
@@ -347,8 +347,8 @@ Signing helper functions and constants exported by `openplatform`:
 | `InitBoard(ctx, authorizationID, InitBoardRequest)` | `/api/thirdparty/board/init` | Resource | `MerchantBoard` |
 | `UpdateBoard(ctx, authorizationID, UpdateBoardRequest)` | `/api/thirdparty/board/update` | Resource | `WCCIPCmdAuditTask` |
 
-> **`RegisterMerchantWithAuthorization` notes**: When `authorizationID` is non-empty, Resource signing is used and it is carried in `basic.authorizationId` (the gateway validates the authorization record and injects `belongToResourceKey` accordingly); when empty, it falls back to Basic signing, consistent with the Node SDK behavior.
-> Typical scenario: to host a customer enterprise's vault in that enterprise's enabled DEDICATED enterprise TEE environment, just pass the `authorizationId` corresponding to that enterprise. `MerchantRegisterRequest` has no `envMode` / `hostEcode` fields, and there is no need to specify them yourself (the gateway strips such fields).
+> **`RegisterMerchantWithAuthorization` notes**: When `authorizationID` is non-empty, Resource signing is used and it is carried in `basic.authorizationId` (the gateway validates the authorization record and determines the ownership); when empty, it falls back to Basic signing, consistent with the Node SDK behavior.
+> Typical scenario: to host a customer enterprise's vault in a DEDICATED enterprise TEE environment the enterprise has enabled, just pass the `authorizationId` corresponding to that enterprise.
 >
 > Because `UpdateBoard` goes through an approval flow, it returns the approval task `WCCIPCmdAuditTask`, not the updated Board.
 
