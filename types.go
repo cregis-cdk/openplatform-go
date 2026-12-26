@@ -29,13 +29,6 @@ type OAuthToken struct {
 	TokenType    string `json:"tokenType"`
 }
 
-// AuthorizationResult is the result of an authorization flow.
-type AuthorizationResult struct {
-	AuthorizationID string `json:"authorizeId"` // 网关原始字段名 authorizeId，SDK 字段统一为 AuthorizationID
-	AuthorizeURL string `json:"authorizeUrl,omitempty"`
-	ExpiresIn    int64  `json:"expiresIn,omitempty"`
-}
-
 // GetAuthorizationURLRequest is the request for GetAuthorizationURL.
 type GetAuthorizationURLRequest struct {
 	// Permissions is the requested permission list (may be omitted; the
@@ -57,8 +50,6 @@ type GetAuthorizationURLRequest struct {
 type GetAuthorizationURLResult struct {
 	AuthorizeURL string `json:"authorizeUrl"`
 	ExpiresIn    int64  `json:"expiresIn"`
-	// AuthorizationID is returned by some backend versions.
-	AuthorizationID string `json:"authorizeId,omitempty"` // 网关原始字段名 authorizeId
 }
 
 // ============ Treasury Unit Types ============
