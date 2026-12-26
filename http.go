@@ -56,7 +56,7 @@ func (e *apiEnvelope) messageString() string {
 // do sends the request, applies the per-request timeout and unwraps the
 // response envelope. It returns the unwrapped `data` payload and whether the
 // envelope actually carried a `data` field.
-func (c *Client) do(ctx context.Context, method, path string, body any) (json.RawMessage, bool, error) {
+func (c *CregisCdkClient) do(ctx context.Context, method, path string, body any) (json.RawMessage, bool, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -119,7 +119,7 @@ func (c *Client) do(ctx context.Context, method, path string, body any) (json.Ra
 
 // handleResponse implements the response envelope / HTTP status error rules
 // of the Node SDK.
-func (c *Client) handleResponse(status int, raw []byte) (json.RawMessage, bool, error) {
+func (c *CregisCdkClient) handleResponse(status int, raw []byte) (json.RawMessage, bool, error) {
 	var env apiEnvelope
 	envErr := json.Unmarshal(raw, &env)
 	hasEnvelope := envErr == nil && len(raw) > 0
@@ -228,13 +228,13 @@ func isTimeoutError(err error) bool {
 	if errors.As(err, &netErr) && netErr.Timeout() {
 		return true
 	}
-	// net/http wraps client timeouts as "context deadline exceeded (Client.Timeout exceeded...)"
-	// or "Client.Timeout exceeded while awaiting headers".
+	// net/http wraps client timeouts as "context deadline exceeded (CregisCdkClient.Timeout exceeded...)"
+	// or "CregisCdkClient.Timeout exceeded while awaiting headers".
 	return strings.Contains(err.Error(), "timeout") || strings.Contains(err.Error(), "deadline exceeded")
 }
 
 // postData performs a POST request and decodes the unwrapped data payload into T.
-func postData[T any](ctx context.Context, c *Client, path string, body any) (T, error) {
+func postData[T any](ctx context.Context, c *CregisCdkClient, path string, body any) (T, error) {
 	var zero T
 	raw, hasData, err := c.do(ctx, http.MethodPost, path, body)
 	if err != nil {

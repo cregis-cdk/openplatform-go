@@ -129,7 +129,7 @@ import (
 )
 
 func main() {
-	client, err := openplatform.NewClient(openplatform.Config{
+	client, err := openplatform.NewCregisCdkClient(openplatform.Config{
 		BaseURL:   "https://custody-sit.cregis.ae/openplatform", // 不要带尾斜杠（带了会自动归一化）
 		AppID:     "550e8400-e29b-41d4-a716-446655440000",      // 必须是 UUID
 		AppSecret: "your-app-secret",
@@ -228,7 +228,7 @@ type Config struct {
 }
 ```
 
-`NewClient(cfg)` 校验配置（规则与 Node SDK 一致）：
+`NewCregisCdkClient(cfg)` 校验配置（规则与 Node SDK 一致）：
 
 | 条件 | 错误码 |
 | --- | --- |
@@ -474,7 +474,7 @@ import (
 	"github.com/cregis-cdk/openplatform-go"
 )
 
-func callbackHandler(client *openplatform.Client) http.HandlerFunc {
+func callbackHandler(client *openplatform.CregisCdkClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

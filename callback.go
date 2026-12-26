@@ -114,7 +114,7 @@ type CallbackHandler func(payload CallbackPayload, event string) error
 //
 // The handler may be nil to verify without dispatching. If the handler returns
 // an error, that error is returned to the caller.
-func (c *Client) OnCallback(req CallbackRequest, handler CallbackHandler) error {
+func (c *CregisCdkClient) OnCallback(req CallbackRequest, handler CallbackHandler) error {
 	signature := strings.TrimPrefix(headerGet(req.Headers, "X-Signature"), "sha256=")
 	timestamp := headerGet(req.Headers, "X-Timestamp")
 	appID := headerGet(req.Headers, "X-App-Id")
@@ -184,7 +184,7 @@ func (c *Client) OnCallback(req CallbackRequest, handler CallbackHandler) error 
 
 // OnCallbackHTTP reads r.Body and verifies/dispatches the callback like
 // OnCallback. It is a convenience for net/http handlers.
-func (c *Client) OnCallbackHTTP(r *http.Request, handler CallbackHandler) error {
+func (c *CregisCdkClient) OnCallbackHTTP(r *http.Request, handler CallbackHandler) error {
 	if r == nil {
 		return &SDKError{
 			ErrorCode: ErrCodeSignatureInvalid,

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func newTestClient(t *testing.T, cfg Config) *Client {
+func newTestClient(t *testing.T, cfg Config) *CregisCdkClient {
 	t.Helper()
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = "http://127.0.0.1:1"
@@ -23,9 +23,9 @@ func newTestClient(t *testing.T, cfg Config) *Client {
 	if cfg.AppSecret == "" {
 		cfg.AppSecret = testAppSecret
 	}
-	client, err := NewClient(cfg)
+	client, err := NewCregisCdkClient(cfg)
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewCregisCdkClient() error = %v", err)
 	}
 	return client
 }

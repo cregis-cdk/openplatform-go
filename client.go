@@ -38,12 +38,12 @@ type PublicConfig struct {
 	Debug   bool
 }
 
-// Client is the Cregis OpenPlatform SDK client.
+// CregisCdkClient is the Cregis OpenPlatform SDK client.
 //
 // All network methods take a context.Context as their first argument; pass
 // context.Background() or a request-scoped context. A nil context is treated
 // as context.Background().
-type Client struct {
+type CregisCdkClient struct {
 	cfg               Config
 	baseURL           string
 	appID             string
@@ -55,8 +55,8 @@ type Client struct {
 	callbackService   *CallbackService
 }
 
-// NewClient validates cfg and creates a Client.
-func NewClient(cfg Config) (*Client, error) {
+// NewCregisCdkClient validates cfg and creates a CregisCdkClient.
+func NewCregisCdkClient(cfg Config) (*CregisCdkClient, error) {
 	if cfg.BaseURL == "" {
 		return nil, NewConfigError(ErrCodeConfigMissingBaseURL, "baseUrl is required")
 	}
@@ -88,7 +88,7 @@ func NewClient(cfg Config) (*Client, error) {
 		hc = &http.Client{Timeout: timeout}
 	}
 
-	return &Client{
+	return &CregisCdkClient{
 		cfg:               cfg,
 		baseURL:           strings.TrimRight(cfg.BaseURL, "/"),
 		appID:             cfg.AppID,
@@ -101,8 +101,18 @@ func NewClient(cfg Config) (*Client, error) {
 	}, nil
 }
 
+// Client is a deprecated alias for CregisCdkClient.
+// Deprecated: use CregisCdkClient instead.
+type Client = CregisCdkClient
+
+// NewClient is a deprecated alias for NewCregisCdkClient.
+// Deprecated: use NewCregisCdkClient instead.
+func NewClient(cfg Config) (*CregisCdkClient, error) {
+	return NewCregisCdkClient(cfg)
+}
+
 // Config returns a redacted view of the client configuration.
-func (c *Client) Config() PublicConfig {
+func (c *CregisCdkClient) Config() PublicConfig {
 	return PublicConfig{
 		BaseURL: c.cfg.BaseURL,
 		AppID:   c.cfg.AppID,
@@ -112,11 +122,11 @@ func (c *Client) Config() PublicConfig {
 }
 
 // Callback returns the callback signature service.
-func (c *Client) Callback() *CallbackService {
+func (c *CregisCdkClient) Callback() *CallbackService {
 	return c.callbackService
 }
 
-func (c *Client) endpoint(path string) string {
+func (c *CregisCdkClient) endpoint(path string) string {
 	if strings.HasPrefix(path, "http://") || strings.HasPrefix(path, "https://") {
 		return path
 	}
@@ -127,7 +137,7 @@ func (c *Client) endpoint(path string) string {
 }
 
 // basicRequest builds a request envelope signed with the Basic signature.
-func (c *Client) basicRequest(business any) requestBody {
+func (c *CregisCdkClient) basicRequest(business any) requestBody {
 	timestamp := GetTimestamp()
 	nonce := GenerateNonce()
 	return requestBody{
@@ -137,7 +147,7 @@ func (c *Client) basicRequest(business any) requestBody {
 }
 
 // resourceRequest builds a request envelope signed with the Resource signature.
-func (c *Client) resourceRequest(authorizationID string, business any) requestBody {
+func (c *CregisCdkClient) resourceRequest(authorizationID string, business any) requestBody {
 	timestamp := GetTimestamp()
 	nonce := GenerateNonce()
 	return requestBody{
@@ -150,7 +160,7 @@ func (c *Client) resourceRequest(authorizationID string, business any) requestBo
 
 // GetAuthorizationURL returns the authorization URL for the OAuth flow.
 // POST /api/thirdparty/oauth/authorizeUrl (Basic signature).
-func (c *Client) GetAuthorizationURL(ctx context.Context, req GetAuthorizationURLRequest) (GetAuthorizationURLResult, error) {
+func (c *CregisCdkClient) GetAuthorizationURL(ctx context.Context, req GetAuthorizationURLRequest) (GetAuthorizationURLResult, error) {
 	business := map[string]any{}
 	if req.Permissions != nil {
 		business["permissions"] = req.Permissions
@@ -173,20 +183,20 @@ func (c *Client) GetAuthorizationURL(ctx context.Context, req GetAuthorizationUR
 
 // CreateTreasuryUnit creates a new treasury unit.
 // POST /api/thirdparty/treasury/create (Resource signature).
-func (c *Client) CreateTreasuryUnit(ctx context.Context, authorizationID string, req CreateTreasuryUnitRequest) (CreateTreasuryUnitResponse, error) {
+func (c *CregisCdkClient) CreateTreasuryUnit(ctx context.Context, authorizationID string, req CreateTreasuryUnitRequest) (CreateTreasuryUnitResponse, error) {
 	return postData[CreateTreasuryUnitResponse](ctx, c, "/api/thirdparty/treasury/create", c.resourceRequest(authorizationID, req))
 }
 
 // CreateCustomUnit creates a custom treasury unit.
 // POST /api/thirdparty/treasury/create-custom (Resource signature).
-func (c *Client) CreateCustomUnit(ctx context.Context, authorizationID string, req CreateCustomUnitRequest) (TreasuryUnit, error) {
+func (c *CregisCdkClient) CreateCustomUnit(ctx context.Context, authorizationID string, req CreateCustomUnitRequest) (TreasuryUnit, error) {
 	return postData[TreasuryUnit](ctx, c, "/api/thirdparty/treasury/create-custom", c.resourceRequest(authorizationID, req))
 }
 
 // ListTreasuryUnits lists treasury units.
 // POST /api/thirdparty/treasury/list (Resource signature).
 // opts may be nil.
-func (c *Client) ListTreasuryUnits(ctx context.Context, authorizationID string, opts *ListTreasuryUnitsOptions) ([]TreasuryUnit, error) {
+func (c *CregisCdkClient) ListTreasuryUnits(ctx context.Context, authorizationID string, opts *ListTreasuryUnitsOptions) ([]TreasuryUnit, error) {
 	business := map[string]any{}
 	if opts != nil {
 		if opts.PageSize != 0 {
@@ -204,14 +214,14 @@ func (c *Client) ListTreasuryUnits(ctx context.Context, authorizationID string, 
 
 // GetTreasuryUnitAddress queries treasury unit addresses.
 // POST /api/thirdparty/treasury/address (Resource signature).
-func (c *Client) GetTreasuryUnitAddress(ctx context.Context, authorizationID string, req GetUnitAddressRequest) (PaginatedResponse[ProjectUnitAccountAddress], error) {
+func (c *CregisCdkClient) GetTreasuryUnitAddress(ctx context.Context, authorizationID string, req GetUnitAddressRequest) (PaginatedResponse[ProjectUnitAccountAddress], error) {
 	return postData[PaginatedResponse[ProjectUnitAccountAddress]](ctx, c, "/api/thirdparty/treasury/address", c.resourceRequest(authorizationID, req))
 }
 
 // GetUnitAddressByAccount queries addresses of an account (with on-chain balance).
 // POST /api/thirdparty/treasury/address-by-account/{cusAccountId} (Resource signature).
 // req may be nil.
-func (c *Client) GetUnitAddressByAccount(ctx context.Context, authorizationID string, cusAccountID int64, req *GetUnitAddressRequest) (PaginatedResponse[ProjectUnitAccountAddress], error) {
+func (c *CregisCdkClient) GetUnitAddressByAccount(ctx context.Context, authorizationID string, cusAccountID int64, req *GetUnitAddressRequest) (PaginatedResponse[ProjectUnitAccountAddress], error) {
 	business := GetUnitAddressRequest{}
 	if req != nil {
 		business = *req
@@ -222,13 +232,13 @@ func (c *Client) GetUnitAddressByAccount(ctx context.Context, authorizationID st
 
 // Pooling sweeps funds to the primary account.
 // POST /api/thirdparty/treasury/pooling (Resource signature).
-func (c *Client) Pooling(ctx context.Context, authorizationID string, req PoolingRequest) (ProjectUnitTransferOutOrder, error) {
+func (c *CregisCdkClient) Pooling(ctx context.Context, authorizationID string, req PoolingRequest) (ProjectUnitTransferOutOrder, error) {
 	return postData[ProjectUnitTransferOutOrder](ctx, c, "/api/thirdparty/treasury/pooling", c.resourceRequest(authorizationID, req))
 }
 
 // ListUnitAccount lists the accounts of a treasury unit.
 // POST /api/thirdparty/treasury/list-unit-account/{unitId} (Resource signature).
-func (c *Client) ListUnitAccount(ctx context.Context, authorizationID string, unitID int64) ([]UnitAccount, error) {
+func (c *CregisCdkClient) ListUnitAccount(ctx context.Context, authorizationID string, unitID int64) ([]UnitAccount, error) {
 	path := "/api/thirdparty/treasury/list-unit-account/" + strconv.FormatInt(unitID, 10)
 	return postData[[]UnitAccount](ctx, c, path, c.resourceRequest(authorizationID, map[string]any{}))
 }
@@ -236,7 +246,7 @@ func (c *Client) ListUnitAccount(ctx context.Context, authorizationID string, un
 // CreateUnitAddress creates addresses by unit account type.
 // POST /api/thirdparty/treasury/create-unit-address/{unitId}/{accountType}/{network}/{coinId}/{number}
 // (Resource signature).
-func (c *Client) CreateUnitAddress(ctx context.Context, authorizationID string, req CreateUnitAddressRequest) ([]AccountAddressVO, error) {
+func (c *CregisCdkClient) CreateUnitAddress(ctx context.Context, authorizationID string, req CreateUnitAddressRequest) ([]AccountAddressVO, error) {
 	segments := []string{
 		strconv.FormatInt(req.UnitID, 10),
 		url.PathEscape(req.AccountType),
@@ -251,7 +261,7 @@ func (c *Client) CreateUnitAddress(ctx context.Context, authorizationID string, 
 // CreateUnitAddressByAccount creates addresses by account id.
 // POST /api/thirdparty/treasury/create-unit-address-by-account/{cusAccountId}/{number}
 // (Resource signature).
-func (c *Client) CreateUnitAddressByAccount(ctx context.Context, authorizationID string, cusAccountID int64, number int) ([]AccountAddressVO, error) {
+func (c *CregisCdkClient) CreateUnitAddressByAccount(ctx context.Context, authorizationID string, cusAccountID int64, number int) ([]AccountAddressVO, error) {
 	path := "/api/thirdparty/treasury/create-unit-address-by-account/" +
 		strconv.FormatInt(cusAccountID, 10) + "/" + strconv.Itoa(number)
 	return postData[[]AccountAddressVO](ctx, c, path, c.resourceRequest(authorizationID, map[string]any{}))
@@ -261,7 +271,7 @@ func (c *Client) CreateUnitAddressByAccount(ctx context.Context, authorizationID
 
 // RegisterMerchant registers a merchant enterprise using the Basic signature.
 // POST /api/thirdparty/merchant/register.
-func (c *Client) RegisterMerchant(ctx context.Context, req MerchantRegisterRequest) (MerchantRegisterResult, error) {
+func (c *CregisCdkClient) RegisterMerchant(ctx context.Context, req MerchantRegisterRequest) (MerchantRegisterResult, error) {
 	return postData[MerchantRegisterResult](ctx, c, "/api/thirdparty/merchant/register", c.basicRequest(req))
 }
 
@@ -269,7 +279,7 @@ func (c *Client) RegisterMerchant(ctx context.Context, req MerchantRegisterReque
 // authorization record using the Resource signature. When authorizationID is
 // empty the request falls back to the Basic signature (matching the Node SDK).
 // POST /api/thirdparty/merchant/register.
-func (c *Client) RegisterMerchantWithAuthorization(ctx context.Context, authorizationID string, req MerchantRegisterRequest) (MerchantRegisterResult, error) {
+func (c *CregisCdkClient) RegisterMerchantWithAuthorization(ctx context.Context, authorizationID string, req MerchantRegisterRequest) (MerchantRegisterResult, error) {
 	var body requestBody
 	if authorizationID != "" {
 		body = c.resourceRequest(authorizationID, req)
@@ -281,20 +291,20 @@ func (c *Client) RegisterMerchantWithAuthorization(ctx context.Context, authoriz
 
 // AddUser adds a user.
 // POST /api/thirdparty/user/add (Resource signature).
-func (c *Client) AddUser(ctx context.Context, authorizationID string, req AddUserRequest) (ConsoleUser, error) {
+func (c *CregisCdkClient) AddUser(ctx context.Context, authorizationID string, req AddUserRequest) (ConsoleUser, error) {
 	return postData[ConsoleUser](ctx, c, "/api/thirdparty/user/add", c.resourceRequest(authorizationID, req))
 }
 
 // InitBoard initializes the guardian board.
 // POST /api/thirdparty/board/init (Resource signature).
-func (c *Client) InitBoard(ctx context.Context, authorizationID string, req InitBoardRequest) (MerchantBoard, error) {
+func (c *CregisCdkClient) InitBoard(ctx context.Context, authorizationID string, req InitBoardRequest) (MerchantBoard, error) {
 	return postData[MerchantBoard](ctx, c, "/api/thirdparty/board/init", c.resourceRequest(authorizationID, req))
 }
 
 // UpdateBoard updates an existing board. The change goes through the approval
 // flow, so custody returns the resulting audit task, not the board.
 // POST /api/thirdparty/board/update (Resource signature).
-func (c *Client) UpdateBoard(ctx context.Context, authorizationID string, req UpdateBoardRequest) (WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) UpdateBoard(ctx context.Context, authorizationID string, req UpdateBoardRequest) (WCCIPCmdAuditTask, error) {
 	return postData[WCCIPCmdAuditTask](ctx, c, "/api/thirdparty/board/update", c.resourceRequest(authorizationID, req))
 }
 
@@ -302,19 +312,19 @@ func (c *Client) UpdateBoard(ctx context.Context, authorizationID string, req Up
 
 // AddCoins adds coins/networks to a treasury unit.
 // POST /api/thirdparty/treasury/add-coins (Resource signature).
-func (c *Client) AddCoins(ctx context.Context, authorizationID string, req AddUnitCoinsRequest) ([]WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) AddCoins(ctx context.Context, authorizationID string, req AddUnitCoinsRequest) ([]WCCIPCmdAuditTask, error) {
 	return postData[[]WCCIPCmdAuditTask](ctx, c, "/api/thirdparty/treasury/add-coins", c.resourceRequest(authorizationID, req))
 }
 
 // UpdateFundControl updates fund control rules; returns the resulting audit task.
 // POST /api/thirdparty/treasury/fund-control-update (Resource signature).
-func (c *Client) UpdateFundControl(ctx context.Context, authorizationID string, req FundControlUpdateRequest) (WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) UpdateFundControl(ctx context.Context, authorizationID string, req FundControlUpdateRequest) (WCCIPCmdAuditTask, error) {
 	return postData[WCCIPCmdAuditTask](ctx, c, "/api/thirdparty/treasury/fund-control-update", c.resourceRequest(authorizationID, req))
 }
 
 // UpdateWhitelist updates the whitelist; returns the resulting audit task.
 // POST /api/thirdparty/treasury/whitelist-update (Resource signature).
-func (c *Client) UpdateWhitelist(ctx context.Context, authorizationID string, req WhitelistUpdateRequest) (WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) UpdateWhitelist(ctx context.Context, authorizationID string, req WhitelistUpdateRequest) (WCCIPCmdAuditTask, error) {
 	return postData[WCCIPCmdAuditTask](ctx, c, "/api/thirdparty/treasury/whitelist-update", c.resourceRequest(authorizationID, req))
 }
 
@@ -322,14 +332,14 @@ func (c *Client) UpdateWhitelist(ctx context.Context, authorizationID string, re
 
 // CreatePayout creates a payout order; returns the resulting audit task.
 // POST /api/thirdparty/treasury/payout (Resource signature).
-func (c *Client) CreatePayout(ctx context.Context, authorizationID string, req CreatePayoutRequest) (WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) CreatePayout(ctx context.Context, authorizationID string, req CreatePayoutRequest) (WCCIPCmdAuditTask, error) {
 	return postData[WCCIPCmdAuditTask](ctx, c, "/api/thirdparty/treasury/payout", c.resourceRequest(authorizationID, req))
 }
 
 // ListTransferOutOrders lists transfer-out orders.
 // POST /api/thirdparty/treasury/transfer-out-orders (Resource signature).
 // opts may be nil.
-func (c *Client) ListTransferOutOrders(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitTransferOutOrder], error) {
+func (c *CregisCdkClient) ListTransferOutOrders(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitTransferOutOrder], error) {
 	business := buildPaginationBusiness(opts)
 	return postData[PaginatedResponse[ProjectUnitTransferOutOrder]](ctx, c, "/api/thirdparty/treasury/transfer-out-orders", c.resourceRequest(authorizationID, business))
 }
@@ -337,7 +347,7 @@ func (c *Client) ListTransferOutOrders(ctx context.Context, authorizationID stri
 // ListTransferInOrders lists transfer-in orders.
 // POST /api/thirdparty/treasury/transfer-in-orders (Resource signature).
 // opts may be nil.
-func (c *Client) ListTransferInOrders(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitTransferInOrder], error) {
+func (c *CregisCdkClient) ListTransferInOrders(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitTransferInOrder], error) {
 	business := buildPaginationBusiness(opts)
 	return postData[PaginatedResponse[ProjectUnitTransferInOrder]](ctx, c, "/api/thirdparty/treasury/transfer-in-orders", c.resourceRequest(authorizationID, business))
 }
@@ -346,7 +356,7 @@ func (c *Client) ListTransferInOrders(ctx context.Context, authorizationID strin
 
 // SubmitTask submits a task approval or rejection.
 // POST /api/thirdparty/treasury/submit-task/{taskId} (Resource signature).
-func (c *Client) SubmitTask(ctx context.Context, authorizationID, taskID string, req SubmitTaskRequest) error {
+func (c *CregisCdkClient) SubmitTask(ctx context.Context, authorizationID, taskID string, req SubmitTaskRequest) error {
 	path := "/api/thirdparty/treasury/submit-task/" + taskID
 	_, _, err := c.do(ctx, http.MethodPost, path, c.resourceRequest(authorizationID, req))
 	return err
@@ -355,7 +365,7 @@ func (c *Client) SubmitTask(ctx context.Context, authorizationID, taskID string,
 // ListTasks lists audit tasks.
 // POST /api/thirdparty/treasury/tasks (Resource signature).
 // opts may be nil.
-func (c *Client) ListTasks(ctx context.Context, authorizationID string, opts *TaskListQuery) (PaginatedResponse[WCCIPCmdAuditTask], error) {
+func (c *CregisCdkClient) ListTasks(ctx context.Context, authorizationID string, opts *TaskListQuery) (PaginatedResponse[WCCIPCmdAuditTask], error) {
 	business := buildTaskListBusiness(opts)
 	return postData[PaginatedResponse[WCCIPCmdAuditTask]](ctx, c, "/api/thirdparty/treasury/tasks", c.resourceRequest(authorizationID, business))
 }
@@ -363,7 +373,7 @@ func (c *Client) ListTasks(ctx context.Context, authorizationID string, opts *Ta
 // GetTaskDetail returns task details. Unlike ListTasks it returns a plain
 // array with no pagination envelope.
 // POST /api/thirdparty/task/detail (Resource signature).
-func (c *Client) GetTaskDetail(ctx context.Context, authorizationID string, query TaskDetailQuery) ([]WCCIPCmdAuditTask, error) {
+func (c *CregisCdkClient) GetTaskDetail(ctx context.Context, authorizationID string, query TaskDetailQuery) ([]WCCIPCmdAuditTask, error) {
 	business := map[string]any{}
 	if query.BusinessID != "" {
 		business["businessId"] = query.BusinessID
@@ -379,7 +389,7 @@ func (c *Client) GetTaskDetail(ctx context.Context, authorizationID string, quer
 // ListActivities lists activity records.
 // POST /api/thirdparty/treasury/activities (Resource signature).
 // opts may be nil.
-func (c *Client) ListActivities(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitActivity], error) {
+func (c *CregisCdkClient) ListActivities(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitActivity], error) {
 	business := buildPaginationBusiness(opts)
 	return postData[PaginatedResponse[ProjectUnitActivity]](ctx, c, "/api/thirdparty/treasury/activities", c.resourceRequest(authorizationID, business))
 }
@@ -387,7 +397,7 @@ func (c *Client) ListActivities(ctx context.Context, authorizationID string, opt
 // ListFundRecords lists account-level fund records.
 // POST /api/thirdparty/treasury/fund-records (Resource signature).
 // opts may be nil.
-func (c *Client) ListFundRecords(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitFundRecord], error) {
+func (c *CregisCdkClient) ListFundRecords(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitFundRecord], error) {
 	business := buildPaginationBusiness(opts)
 	return postData[PaginatedResponse[ProjectUnitFundRecord]](ctx, c, "/api/thirdparty/treasury/fund-records", c.resourceRequest(authorizationID, business))
 }
@@ -395,7 +405,7 @@ func (c *Client) ListFundRecords(ctx context.Context, authorizationID string, op
 // ListUnitFundRecords lists unit-level fund records.
 // POST /api/thirdparty/treasury/unit-fund-records (Resource signature).
 // opts may be nil.
-func (c *Client) ListUnitFundRecords(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitLedgerFundRecord], error) {
+func (c *CregisCdkClient) ListUnitFundRecords(ctx context.Context, authorizationID string, opts *PaginationQuery) (PaginatedResponse[ProjectUnitLedgerFundRecord], error) {
 	business := buildPaginationBusiness(opts)
 	return postData[PaginatedResponse[ProjectUnitLedgerFundRecord]](ctx, c, "/api/thirdparty/treasury/unit-fund-records", c.resourceRequest(authorizationID, business))
 }

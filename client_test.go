@@ -138,7 +138,7 @@ func verifyGatewaySignature(t *testing.T, basic map[string]any, business json.Ra
 	}
 }
 
-func (g *testGateway) newClient(t *testing.T, mutate ...func(*Config)) *Client {
+func (g *testGateway) newClient(t *testing.T, mutate ...func(*Config)) *CregisCdkClient {
 	t.Helper()
 	cfg := Config{
 		BaseURL:   g.server.URL + "/openplatform/",
@@ -148,9 +148,9 @@ func (g *testGateway) newClient(t *testing.T, mutate ...func(*Config)) *Client {
 	for _, fn := range mutate {
 		fn(&cfg)
 	}
-	client, err := NewClient(cfg)
+	client, err := NewCregisCdkClient(cfg)
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewCregisCdkClient() error = %v", err)
 	}
 	return client
 }
@@ -199,9 +199,9 @@ func TestNewClientValidation(t *testing.T) {
 	valid := Config{BaseURL: "https://api.example.com", AppID: testAppID, AppSecret: testAppSecret}
 
 	t.Run("valid", func(t *testing.T) {
-		c, err := NewClient(valid)
+		c, err := NewCregisCdkClient(valid)
 		if err != nil {
-			t.Fatalf("NewClient() error = %v", err)
+			t.Fatalf("NewCregisCdkClient() error = %v", err)
 		}
 		if c == nil {
 			t.Fatal("nil client")
@@ -222,7 +222,7 @@ func TestNewClientValidation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := valid
 			tc.modify(&cfg)
-			_, err := NewClient(cfg)
+			_, err := NewCregisCdkClient(cfg)
 			sdkErr := assertSDKError(t, err, tc.code)
 			if sdkErr.Retryable {
 				t.Fatal("config errors should not be retryable")
@@ -243,7 +243,7 @@ func TestClientDefaultsAndConfig(t *testing.T) {
 		t.Fatalf("baseURL = %q", c.baseURL)
 	}
 
-	c2, err := NewClient(Config{
+	c2, err := NewCregisCdkClient(Config{
 		BaseURL:                    "https://api.example.com/",
 		AppID:                      testAppID,
 		AppSecret:                  testAppSecret,
@@ -252,7 +252,7 @@ func TestClientDefaultsAndConfig(t *testing.T) {
 		CallbackTimestampTolerance: 15 * time.Minute,
 	})
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewCregisCdkClient() error = %v", err)
 	}
 	pub := c2.Config()
 	if pub.BaseURL != "https://api.example.com/" || pub.AppID != testAppID || pub.Timeout != 5*time.Second || pub.Debug {
@@ -269,14 +269,14 @@ func TestClientDefaultsAndConfig(t *testing.T) {
 	}
 
 	// Negative callback tolerance disables the replay window.
-	c3, err := NewClient(Config{
+	c3, err := NewCregisCdkClient(Config{
 		BaseURL:                    "https://api.example.com",
 		AppID:                      testAppID,
 		AppSecret:                  testAppSecret,
 		CallbackTimestampTolerance: -1,
 	})
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewCregisCdkClient() error = %v", err)
 	}
 	if c3.callbackTolerance != 0 {
 		t.Fatalf("disabled callback tolerance = %v, want 0", c3.callbackTolerance)
@@ -284,14 +284,14 @@ func TestClientDefaultsAndConfig(t *testing.T) {
 
 	// HTTPClient injection is respected.
 	custom := &http.Client{Timeout: 12 * time.Second}
-	c4, err := NewClient(Config{
+	c4, err := NewCregisCdkClient(Config{
 		BaseURL:    "https://api.example.com",
 		AppID:      testAppID,
 		AppSecret:  testAppSecret,
 		HTTPClient: custom,
 	})
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewCregisCdkClient() error = %v", err)
 	}
 	if c4.httpClient != custom {
 		t.Fatal("injected HTTPClient was not used")
@@ -306,7 +306,7 @@ func TestAllEndpoints(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		call         func(ctx context.Context, c *Client) error
+		call         func(ctx context.Context, c *CregisCdkClient) error
 		path         string
 		wantAuth     bool
 		responseData string // data field; empty means {}
@@ -315,7 +315,7 @@ func TestAllEndpoints(t *testing.T) {
 	}{
 		{
 			name: "GetAuthorizationURL",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.GetAuthorizationURL(ctx, GetAuthorizationURLRequest{
 					Permissions: []string{"read"}, State: "s", Callback: "cb", Token: "tk",
 				})
@@ -328,7 +328,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "CreateTreasuryUnit",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.CreateTreasuryUnit(ctx, auth, CreateTreasuryUnitRequest{
 					UnitName:       "U",
 					BusinessScope:  BusinessScopeDedicatedAccount,
@@ -346,7 +346,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "CreateCustomUnit",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.CreateCustomUnit(ctx, auth, CreateCustomUnitRequest{
 					UnitName: "C",
 					CoinIDs:  []CoinInfo{{CoinID: "USDT", Network: "TRC20"}},
@@ -363,7 +363,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListTreasuryUnits",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListTreasuryUnits(ctx, auth, &ListTreasuryUnitsOptions{PageSize: 10, PageNum: 1, SortFields: "createTime_d"})
 				return err
 			},
@@ -374,7 +374,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "GetTreasuryUnitAddress",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.GetTreasuryUnitAddress(ctx, auth, GetUnitAddressRequest{UnitID: 1, AccountType: AccountTypePrimary})
 				return err
 			},
@@ -385,7 +385,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "GetUnitAddressByAccount",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.GetUnitAddressByAccount(ctx, auth, 42, &GetUnitAddressRequest{AccountType: AccountTypePayout})
 				return err
 			},
@@ -396,7 +396,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "Pooling",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.Pooling(ctx, auth, PoolingRequest{
 					UnitID: 1, FromAccountID: 2, Address: "0xabc", Amount: 100, CoinID: "USDT", Network: "TRC20",
 				})
@@ -409,7 +409,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListUnitAccount",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListUnitAccount(ctx, auth, 7)
 				return err
 			},
@@ -420,7 +420,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "CreateUnitAddress",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.CreateUnitAddress(ctx, auth, CreateUnitAddressRequest{
 					UnitID: 1, AccountType: AccountTypePayout, Network: "TRC20", CoinID: "USDT", Number: 3,
 				})
@@ -433,7 +433,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "CreateUnitAddressByAccount",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.CreateUnitAddressByAccount(ctx, auth, 5, 2)
 				return err
 			},
@@ -444,7 +444,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "RegisterMerchant",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.RegisterMerchant(ctx, MerchantRegisterRequest{LegalName: "Acme", AppID: testAppID})
 				return err
 			},
@@ -455,7 +455,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "RegisterMerchantWithAuthorization",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.RegisterMerchantWithAuthorization(ctx, auth, MerchantRegisterRequest{LegalName: "Acme", AppID: testAppID})
 				return err
 			},
@@ -466,7 +466,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "AddUser",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.AddUser(ctx, auth, AddUserRequest{Email: "u@b.com", Password: "pw"})
 				return err
 			},
@@ -477,7 +477,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "InitBoard",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.InitBoard(ctx, auth, InitBoardRequest{Guardians: []string{"g1"}, Threshold: 1})
 				return err
 			},
@@ -488,7 +488,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "UpdateBoard",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.UpdateBoard(ctx, auth, UpdateBoardRequest{Threshold: 2, BusinessID: "B-1", ValidUntilTime: 1440})
 				return err
 			},
@@ -499,7 +499,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "AddCoins",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.AddCoins(ctx, auth, AddUnitCoinsRequest{
 					TreasuryUnitID: 1,
 					CoinIDs:        []CoinInfo{{CoinID: "USDT", Network: "TRC20"}},
@@ -513,7 +513,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "UpdateFundControl",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.UpdateFundControl(ctx, auth, FundControlUpdateRequest{
 					CusAccountID: 2, TreasuryUnitID: 1, BusinessID: "B-1",
 					FundControls: []FundControl{{CoinID: "USDT"}},
@@ -527,7 +527,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "UpdateWhitelist",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.UpdateWhitelist(ctx, auth, WhitelistUpdateRequest{
 					TreasuryUnitID: 1, CusAccountID: 2, BusinessID: "B-1",
 				})
@@ -540,7 +540,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "CreatePayout",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.CreatePayout(ctx, auth, CreatePayoutRequest{
 					PayTo:         []PayTo{{To: "0xabc", Amount: 100}},
 					FromAccountID: 2,
@@ -561,7 +561,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListTransferOutOrders",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListTransferOutOrders(ctx, auth, &PaginationQuery{PageIndex: Ptr(0), PageSize: Ptr(10)})
 				return err
 			},
@@ -572,7 +572,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListTransferInOrders",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListTransferInOrders(ctx, auth, nil)
 				return err
 			},
@@ -583,7 +583,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "SubmitTask",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				return c.SubmitTask(ctx, auth, "task-1", SubmitTaskRequest{Confirmed: true})
 			},
 			path:         "/api/thirdparty/treasury/submit-task/task-1",
@@ -593,7 +593,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListTasks",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListTasks(ctx, auth, &TaskListQuery{
 					PageNum: Ptr(1), PageSize: Ptr(10), BusinessID: "B-1",
 					TaskType: "orders", TaskID: "T-1", State: "AUDITING",
@@ -607,7 +607,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "GetTaskDetail",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.GetTaskDetail(ctx, auth, TaskDetailQuery{BusinessID: "B-1", TaskType: "issues"})
 				return err
 			},
@@ -618,7 +618,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListActivities",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListActivities(ctx, auth, nil)
 				return err
 			},
@@ -629,7 +629,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListFundRecords",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListFundRecords(ctx, auth, nil)
 				return err
 			},
@@ -640,7 +640,7 @@ func TestAllEndpoints(t *testing.T) {
 		},
 		{
 			name: "ListUnitFundRecords",
-			call: func(ctx context.Context, c *Client) error {
+			call: func(ctx context.Context, c *CregisCdkClient) error {
 				_, err := c.ListUnitFundRecords(ctx, auth, nil)
 				return err
 			},
@@ -1030,9 +1030,9 @@ func TestNetworkErrors(t *testing.T) {
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 		url := ts.URL
 		ts.Close()
-		client, err := NewClient(Config{BaseURL: url, AppID: testAppID, AppSecret: testAppSecret})
+		client, err := NewCregisCdkClient(Config{BaseURL: url, AppID: testAppID, AppSecret: testAppSecret})
 		if err != nil {
-			t.Fatalf("NewClient() error = %v", err)
+			t.Fatalf("NewCregisCdkClient() error = %v", err)
 		}
 		_, err = client.ListTreasuryUnits(ctx, auth, nil)
 		sdkErr := assertSDKError(t, err, ErrCodeHTTPNetworkError)
